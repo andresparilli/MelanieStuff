@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TUFY — Master's ROI Evaluator</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #242836;
+    --border: #2e3344;
+    --text: #e4e6ef;
+    --text2: #9ca0b0;
+    --accent: #6c5ce7;
+    --accent2: #a29bfe;
+    --green: #00cec9;
+    --red: #ff6b6b;
+    --yellow: #feca57;
+    --orange: #ff9f43;
+    --blue: #54a0ff;
+    --radius: 12px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 28px; font-weight: 700; margin-bottom: 4px; }
+  .subtitle { color: var(--text2); font-size: 14px; margin-bottom: 32px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  @media (max-width: 768px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+  .card h2 { font-size: 16px; font-weight: 600; margin-bottom: 16px; color: var(--accent2); }
+  .card h3 { font-size: 14px; font-weight: 600; margin-bottom: 8px; color: var(--text); }
+  label { display: block; font-size: 12px; color: var(--text2); margin-bottom: 4px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+  input, select { width: 100%; padding: 10px 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 14px; outline: none; transition: border-color 0.2s; }
+  input:focus, select:focus { border-color: var(--accent); }
+  .field { margin-bottom: 14px; }
+  .btn { background: var(--accent); color: #fff; border: none; padding: 12px 24px; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; width: 100%; transition: background 0.2s; }
+  .btn:hover { background: var(--accent2); }
+  .btn-secondary { background: var(--surface2); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--border); }
+  .option-tab { display: inline-block; padding: 8px 16px; border-radius: 8px 8px 0 0; cursor: pointer; font-size: 13px; font-weight: 600; border: 1px solid var(--border); border-bottom: none; background: var(--surface2); color: var(--text2); margin-right: 4px; }
+  .option-tab.active { background: var(--surface); color: var(--accent2); }
+  .tabs { margin-bottom: -1px; }
+  .option-panel { display: none; }
+  .option-panel.active { display: block; }
+  .results-section { display: none; margin-top: 32px; }
+  .results-section.visible { display: block; }
+  .metric-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; text-align: center; }
+  .metric-value { font-size: 28px; font-weight: 700; margin: 8px 0; }
+  .metric-label { font-size: 12px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; }
+  .metric-sub { font-size: 11px; color: var(--text2); margin-top: 4px; }
+  .positive { color: var(--green); }
+  .negative { color: var(--red); }
+  .neutral { color: var(--yellow); }
+  .warning { color: var(--orange); }
+  .bar-chart { margin: 12px 0; }
+  .bar-row { display: flex; align-items: center; margin-bottom: 8px; }
+  .bar-label { width: 100px; font-size: 12px; color: var(--text2); flex-shrink: 0; }
+  .bar-track { flex: 1; height: 24px; background: var(--surface2); border-radius: 4px; overflow: hidden; position: relative; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; display: flex; align-items: center; padding-left: 8px; font-size: 11px; font-weight: 600; color: #fff; min-width: fit-content; }
+  .comparison-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .comparison-table th { text-align: left; padding: 10px 12px; border-bottom: 2px solid var(--border); color: var(--accent2); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .comparison-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .comparison-table tr:last-child td { border-bottom: none; }
+  .winner { background: rgba(108,92,231,0.1); }
+  .radar-container { display: flex; justify-content: center; padding: 16px; }
+  .tag { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; margin-right: 4px; }
+  .tag-green { background: rgba(0,206,201,0.15); color: var(--green); }
+  .tag-red { background: rgba(255,107,107,0.15); color: var(--red); }
+  .tag-yellow { background: rgba(254,202,87,0.15); color: var(--yellow); }
+  .tag-blue { background: rgba(84,160,255,0.15); color: var(--blue); }
+  .alert-box { padding: 12px 16px; border-radius: 8px; margin-bottom: 12px; font-size: 13px; }
+  .alert-warning { background: rgba(255,159,67,0.1); border: 1px solid rgba(255,159,67,0.3); color: var(--orange); }
+  .alert-danger { background: rgba(255,107,107,0.1); border: 1px solid rgba(255,107,107,0.3); color: var(--red); }
+  .alert-success { background: rgba(0,206,201,0.1); border: 1px solid rgba(0,206,201,0.3); color: var(--green); }
+  .disclaimer { font-size: 11px; color: var(--text2); margin-top: 24px; padding: 12px; background: var(--surface2); border-radius: 8px; line-height: 1.5; }
+  .score-ring { width: 100px; height: 100px; margin: 0 auto 8px; position: relative; }
+  .score-ring svg { transform: rotate(-90deg); }
+  .score-ring .value { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-size: 24px; font-weight: 700; }
+  .section-title { font-size: 20px; font-weight: 700; margin: 32px 0 16px; }
+  .add-option-btn { background: transparent; border: 2px dashed var(--border); color: var(--text2); padding: 12px; border-radius: 8px; cursor: pointer; font-size: 13px; width: 100%; margin-top: 8px; }
+  .add-option-btn:hover { border-color: var(--accent); color: var(--accent2); }
+  .remove-btn { background: transparent; border: none; color: var(--red); cursor: pointer; font-size: 18px; float: right; padding: 0 4px; }
+  .slider-container { display: flex; align-items: center; gap: 12px; }
+  .slider-container input[type=range] { flex: 1; -webkit-appearance: none; height: 6px; background: var(--surface2); border: none; border-radius: 3px; outline: none; }
+  .slider-container input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; background: var(--accent); border-radius: 50%; cursor: pointer; }
+  .slider-val { font-size: 14px; font-weight: 600; color: var(--accent2); min-width: 40px; text-align: right; }
+  .context-reco { padding: 16px; border-left: 3px solid var(--accent); background: var(--surface2); border-radius: 0 8px 8px 0; margin-bottom: 12px; font-size: 13px; }
+  .context-reco strong { color: var(--accent2); }
+  .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; }
+  .logo { font-size: 14px; font-weight: 700; color: var(--accent2); letter-spacing: 2px; }
+  .timeline-row { display: flex; gap: 2px; margin: 8px 0; }
+  .timeline-cell { flex: 1; height: 32px; border-radius: 3px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header-row">
+    <div>
+      <div class="logo">TUFY</div>
+      <h1>Master's ROI Evaluator</h1>
+      <div class="subtitle">Compara opciones de maestria con datos reales: costos, salarios, visas, empleabilidad y calidad de vida.</div>
+    </div>
+  </div>
+
+  <!-- PROFILE SECTION -->
+  <div class="card" style="margin-bottom: 24px;">
+    <h2>Tu Perfil</h2>
+    <div class="grid3">
+      <div class="field">
+        <label>Salario actual (USD/ano)</label>
+        <input type="number" id="currentSalary" value="30000" min="0" step="1000">
+      </div>
+      <div class="field">
+        <label>Campo de estudio</label>
+        <select id="fieldOfStudy">
+          <option value="cs">Computer Science / Data Science</option>
+          <option value="business">Business / MBA</option>
+          <option value="engineering">Engineering</option>
+          <option value="finance">Finance</option>
+          <option value="marketing">Marketing / Communications</option>
+          <option value="law">Law / International Law</option>
+          <option value="health">Health / Public Health</option>
+          <option value="education">Education</option>
+          <option value="arts">Arts / Humanities</option>
+          <option value="social">Social Sciences</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Industria objetivo</label>
+        <select id="targetIndustry">
+          <option value="tech">Tech / Software</option>
+          <option value="finance">Finance / Banking</option>
+          <option value="consulting">Consulting</option>
+          <option value="engineering">Engineering / Manufacturing</option>
+          <option value="pharma">Pharma / Biotech</option>
+          <option value="energy">Renewable Energy</option>
+          <option value="startup">Startups</option>
+          <option value="education">Education / NGO</option>
+          <option value="government">Government / Public Sector</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="field">
+        <label>Tasa de descuento</label>
+        <div class="slider-container">
+          <input type="range" id="discountRate" min="2" max="7" step="0.5" value="5">
+          <span class="slider-val" id="discountRateVal">5%</span>
+        </div>
+        <div style="font-size:11px; color: var(--text2); margin-top:4px;">Menor = mas optimista sobre el futuro. Mayor = mas conservador. Default recomendado: 5%</div>
+      </div>
+      <div class="field">
+        <label>Horizonte de analisis</label>
+        <select id="horizon">
+          <option value="10">10 anos</option>
+          <option value="20" selected>20 anos</option>
+          <option value="30">30 anos</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPTIONS -->
+  <div id="optionsContainer">
+    <div class="tabs" id="optionTabs">
+      <span class="option-tab active" data-idx="0">Opcion A</span>
+      <span class="option-tab" data-idx="1">Opcion B</span>
+    </div>
+
+    <div class="card" style="border-top-left-radius: 0;" id="optionPanels">
+      <div class="option-panel active" data-idx="0">
+        <div class="grid2">
+          <div class="field">
+            <label>Universidad</label>
+            <input type="text" class="opt-university" placeholder="e.g. IE Business School, LSE, MIT...">
+          </div>
+          <div class="field">
+            <label>Pais destino</label>
+            <select class="opt-country">
+              <option value="usa">USA</option>
+              <option value="uk">UK</option>
+              <option value="spain">Espana</option>
+              <option value="germany">Alemania</option>
+              <option value="netherlands">Paises Bajos</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid3">
+          <div class="field">
+            <label>Matricula total (USD)</label>
+            <input type="number" class="opt-tuition" value="40000" min="0" step="1000">
+          </div>
+          <div class="field">
+            <label>Beca / Funding (USD)</label>
+            <input type="number" class="opt-scholarship" value="0" min="0" step="1000">
+          </div>
+          <div class="field">
+            <label>Duracion (anos)</label>
+            <select class="opt-duration">
+              <option value="1">1 ano</option>
+              <option value="1.5">1.5 anos</option>
+              <option value="2" selected>2 anos</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="field">
+            <label>Puede trabajar part-time?</label>
+            <select class="opt-parttime">
+              <option value="yes">Si</option>
+              <option value="no">No</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Ingreso part-time estimado (USD/ano)</label>
+            <input type="number" class="opt-parttime-income" value="8000" min="0" step="500">
+          </div>
+        </div>
+      </div>
+
+      <div class="option-panel" data-idx="1">
+        <div class="grid2">
+          <div class="field">
+            <label>Universidad</label>
+            <input type="text" class="opt-university" placeholder="e.g. IE Business School, LSE, MIT...">
+          </div>
+          <div class="field">
+            <label>Pais destino</label>
+            <select class="opt-country">
+              <option value="usa">USA</option>
+              <option value="uk" selected>UK</option>
+              <option value="spain">Espana</option>
+              <option value="germany">Alemania</option>
+              <option value="netherlands">Paises Bajos</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid3">
+          <div class="field">
+            <label>Matricula total (USD)</label>
+            <input type="number" class="opt-tuition" value="30000" min="0" step="1000">
+          </div>
+          <div class="field">
+            <label>Beca / Funding (USD)</label>
+            <input type="number" class="opt-scholarship" value="0" min="0" step="1000">
+          </div>
+          <div class="field">
+            <label>Duracion (anos)</label>
+            <select class="opt-duration">
+              <option value="1" selected>1 ano</option>
+              <option value="1.5">1.5 anos</option>
+              <option value="2">2 anos</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="field">
+            <label>Puede trabajar part-time?</label>
+            <select class="opt-parttime">
+              <option value="yes">Si</option>
+              <option value="no">No</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Ingreso part-time estimado (USD/ano)</label>
+            <input type="number" class="opt-parttime-income" value="6000" min="0" step="500">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="add-option-btn" id="addOptionBtn" onclick="addOption()">+ Agregar Opcion C</button>
+  </div>
+
+  <div style="margin-top: 20px;">
+    <button class="btn" onclick="calculate()">Comparar Opciones</button>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="results-section" id="results">
+
+    <div class="section-title">Resumen Comparativo</div>
+
+    <!-- Alerts -->
+    <div id="alertsContainer"></div>
+
+    <!-- Key metrics grid -->
+    <div id="metricsGrid" class="grid2" style="margin-bottom: 24px;"></div>
+
+    <!-- Cost breakdown -->
+    <div class="card" style="margin-bottom: 16px;">
+      <h2>Desglose de Costos Totales</h2>
+      <div id="costBreakdown"></div>
+    </div>
+
+    <!-- Salary projections -->
+    <div class="card" style="margin-bottom: 16px;">
+      <h2>Salario Proyectado Post-Impuestos (Anual)</h2>
+      <div id="salaryProjection"></div>
+    </div>
+
+    <!-- NPV Timeline -->
+    <div class="card" style="margin-bottom: 16px;">
+      <h2>NPV Acumulado por Ano</h2>
+      <div style="font-size:12px; color: var(--text2); margin-bottom: 12px;">Cuando la barra se vuelve verde, recuperaste tu inversion.</div>
+      <div id="npvTimeline"></div>
+    </div>
+
+    <!-- 5 Dimension Scores -->
+    <div class="card" style="margin-bottom: 16px;">
+      <h2>Score TUFY-ROI por Dimension</h2>
+      <div id="dimensionScores"></div>
+    </div>
+
+    <!-- Comparison Table -->
+    <div class="card" style="margin-bottom: 16px;">
+      <h2>Tabla Comparativa Completa</h2>
+      <div style="overflow-x: auto;">
+        <table class="comparison-table" id="comparisonTable"></table>
+      </div>
+    </div>
+
+    <!-- Contextual Recommendations -->
+    <div class="card" style="margin-bottom: 16px;">
+      <h2>Recomendaciones Contextuales</h2>
+      <div id="recommendations"></div>
+    </div>
+
+    <div class="disclaimer">
+      <strong>Disclaimer:</strong> Estos son estimados basados en datos historicos y promedios publicos (BLS, OECD, Numbeo, College Scorecard, FREOPP). Tu resultado real depende de tu perfil, esfuerzo, timing del mercado laboral y factores que ningun modelo puede predecir. Las proyecciones salariales usan medianas (P50) con rangos P25-P75 para mostrar escenarios. No constituye asesoria financiera. Fuentes principales: FREOPP, Georgetown CEW, OECD Taxing Wages 2025, BLS OEWS, Numbeo 2026.
+    </div>
+  </div>
+</div>
+
+<script>
+// ========== DATA TABLES ==========
+const COUNTRY_DATA = {
+  usa: {
+    name: 'USA',
+    flag: '🇺🇸',
+    taxRate: { low: 0.22, mid: 0.26, high: 0.30 },
+    colMultiplier: 1.0,
+    colAnnual: 22000,
+    visaCertainty: 0.25,
+    visaLabel: 'H-1B lottery ~25%',
+    visaDuration: '12-36 meses OPT',
+    timeToEmployment: { min: 3, max: 12 },
+    placementRate: 0.65,
+    industryStrength: { tech: 1.0, finance: 0.95, consulting: 0.95, engineering: 0.7, pharma: 0.9, energy: 0.5, startup: 1.0, education: 0.6, government: 0.6, other: 0.7 },
+    qualityOfLife: 0.7
+  },
+  uk: {
+    name: 'UK',
+    flag: '🇬🇧',
+    taxRate: { low: 0.19, mid: 0.22, high: 0.25 },
+    colMultiplier: 0.85,
+    colAnnual: 18000,
+    visaCertainty: 0.65,
+    visaLabel: 'Graduate Route 2 anos',
+    visaDuration: '2 anos (18m desde 2027)',
+    timeToEmployment: { min: 3, max: 6 },
+    placementRate: 0.70,
+    industryStrength: { tech: 0.75, finance: 0.95, consulting: 0.9, engineering: 0.6, pharma: 0.8, energy: 0.6, startup: 0.7, education: 0.7, government: 0.5, other: 0.7 },
+    qualityOfLife: 0.75
+  },
+  spain: {
+    name: 'Espana',
+    flag: '🇪🇸',
+    taxRate: { low: 0.22, mid: 0.25, high: 0.28 },
+    colMultiplier: 0.55,
+    colAnnual: 12000,
+    visaCertainty: 0.50,
+    visaLabel: 'Permiso busqueda 12-24m',
+    visaDuration: '12-24 meses',
+    timeToEmployment: { min: 6, max: 12 },
+    placementRate: 0.50,
+    industryStrength: { tech: 0.4, finance: 0.35, consulting: 0.4, engineering: 0.4, pharma: 0.3, energy: 0.8, startup: 0.45, education: 0.5, government: 0.3, other: 0.5 },
+    qualityOfLife: 0.9
+  },
+  germany: {
+    name: 'Alemania',
+    flag: '🇩🇪',
+    taxRate: { low: 0.35, mid: 0.42, high: 0.48 },
+    colMultiplier: 0.6,
+    colAnnual: 12000,
+    visaCertainty: 0.80,
+    visaLabel: '18 meses busqueda, sin lottery',
+    visaDuration: '18 meses + EU Blue Card',
+    timeToEmployment: { min: 3, max: 6 },
+    placementRate: 0.65,
+    industryStrength: { tech: 0.6, finance: 0.5, consulting: 0.6, engineering: 1.0, pharma: 0.6, energy: 0.85, startup: 0.55, education: 0.6, government: 0.5, other: 0.6 },
+    qualityOfLife: 0.85
+  },
+  netherlands: {
+    name: 'Paises Bajos',
+    flag: '🇳🇱',
+    taxRate: { low: 0.25, mid: 0.30, high: 0.37 },
+    colMultiplier: 0.7,
+    colAnnual: 15000,
+    visaCertainty: 0.70,
+    visaLabel: 'Zoekjaar 12m + 30% ruling',
+    visaDuration: '12 meses + HSM',
+    timeToEmployment: { min: 2, max: 5 },
+    placementRate: 0.72,
+    industryStrength: { tech: 0.7, finance: 0.6, consulting: 0.5, engineering: 0.7, pharma: 0.65, energy: 0.7, startup: 0.7, education: 0.5, government: 0.4, other: 0.6 },
+    qualityOfLife: 0.88
+  }
+};
+
+const FIELD_SALARY = {
+  cs:          { usa: 110000, uk: 55000, spain: 32000, germany: 55000, netherlands: 58000 },
+  business:    { usa: 90000,  uk: 50000, spain: 30000, germany: 50000, netherlands: 52000 },
+  engineering: { usa: 95000,  uk: 48000, spain: 28000, germany: 52000, netherlands: 50000 },
+  finance:     { usa: 100000, uk: 60000, spain: 30000, germany: 52000, netherlands: 55000 },
+  marketing:   { usa: 65000,  uk: 38000, spain: 24000, germany: 40000, netherlands: 42000 },
+  law:         { usa: 85000,  uk: 50000, spain: 28000, germany: 45000, netherlands: 48000 },
+  health:      { usa: 75000,  uk: 40000, spain: 26000, germany: 42000, netherlands: 44000 },
+  education:   { usa: 55000,  uk: 35000, spain: 22000, germany: 38000, netherlands: 40000 },
+  arts:        { usa: 48000,  uk: 32000, spain: 20000, germany: 35000, netherlands: 36000 },
+  social:      { usa: 52000,  uk: 34000, spain: 22000, germany: 37000, netherlands: 38000 }
+};
+
+// Bachelor counterfactual ratios by field (master's premium)
+const BACHELOR_RATIO = {
+  cs: 0.78, business: 0.72, engineering: 0.82, finance: 0.70,
+  marketing: 0.80, law: 0.55, health: 0.65, education: 0.75,
+  arts: 0.85, social: 0.80
+};
+
+const COMPLETION_RATE = 0.80;
+
+let optionCount = 2;
+
+// ========== TAB SWITCHING ==========
+document.getElementById('optionTabs').addEventListener('click', function(e) {
+  if (!e.target.classList.contains('option-tab')) return;
+  document.querySelectorAll('.option-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.option-panel').forEach(p => p.classList.remove('active'));
+  e.target.classList.add('active');
+  const idx = e.target.dataset.idx;
+  document.querySelector(`.option-panel[data-idx="${idx}"]`).classList.add('active');
+});
+
+document.getElementById('discountRate').addEventListener('input', function() {
+  document.getElementById('discountRateVal').textContent = this.value + '%';
+});
+
+function addOption() {
+  if (optionCount >= 3) return;
+  const idx = optionCount;
+  const tab = document.createElement('span');
+  tab.className = 'option-tab';
+  tab.dataset.idx = idx;
+  tab.innerHTML = `Opcion C <button class="remove-btn" onclick="removeOption(event)">&times;</button>`;
+  document.getElementById('optionTabs').appendChild(tab);
+
+  const panel = document.createElement('div');
+  panel.className = 'option-panel';
+  panel.dataset.idx = idx;
+  panel.innerHTML = `
+    <div class="grid2">
+      <div class="field"><label>Universidad</label><input type="text" class="opt-university" placeholder="e.g. TU Munich, UPF Barcelona..."></div>
+      <div class="field"><label>Pais destino</label>
+        <select class="opt-country">
+          <option value="usa">USA</option><option value="uk">UK</option>
+          <option value="spain">Espana</option><option value="germany" selected>Alemania</option>
+          <option value="netherlands">Paises Bajos</option>
+        </select></div>
+    </div>
+    <div class="grid3">
+      <div class="field"><label>Matricula total (USD)</label><input type="number" class="opt-tuition" value="2000" min="0" step="1000"></div>
+      <div class="field"><label>Beca / Funding (USD)</label><input type="number" class="opt-scholarship" value="0" min="0" step="1000"></div>
+      <div class="field"><label>Duracion (anos)</label><select class="opt-duration"><option value="1">1 ano</option><option value="1.5">1.5 anos</option><option value="2" selected>2 anos</option></select></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>Puede trabajar part-time?</label><select class="opt-parttime"><option value="yes">Si</option><option value="no">No</option></select></div>
+      <div class="field"><label>Ingreso part-time estimado (USD/ano)</label><input type="number" class="opt-parttime-income" value="10000" min="0" step="500"></div>
+    </div>`;
+  document.getElementById('optionPanels').appendChild(panel);
+  optionCount++;
+  document.getElementById('addOptionBtn').style.display = optionCount >= 3 ? 'none' : 'block';
+
+  // Activate the new tab
+  document.querySelectorAll('.option-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.option-panel').forEach(p => p.classList.remove('active'));
+  tab.classList.add('active');
+  panel.classList.add('active');
+}
+
+function removeOption(e) {
+  e.stopPropagation();
+  const tabs = document.querySelectorAll('.option-tab');
+  const panels = document.querySelectorAll('.option-panel');
+  if (tabs.length <= 2) return;
+  const last = tabs[tabs.length - 1];
+  const lastPanel = panels[panels.length - 1];
+  last.remove();
+  lastPanel.remove();
+  optionCount--;
+  document.getElementById('addOptionBtn').style.display = 'block';
+  // Activate first tab
+  document.querySelectorAll('.option-tab')[0].classList.add('active');
+  document.querySelectorAll('.option-panel')[0].classList.add('active');
+}
+
+// ========== CALCULATIONS ==========
+function getOptions() {
+  const panels = document.querySelectorAll('.option-panel');
+  const options = [];
+  panels.forEach((p, i) => {
+    const country = p.querySelector('.opt-country').value;
+    const parttime = p.querySelector('.opt-parttime').value === 'yes';
+    options.push({
+      idx: i,
+      label: ['A', 'B', 'C'][i],
+      university: p.querySelector('.opt-university').value || `Opcion ${['A','B','C'][i]}`,
+      country: country,
+      tuition: parseFloat(p.querySelector('.opt-tuition').value) || 0,
+      scholarship: parseFloat(p.querySelector('.opt-scholarship').value) || 0,
+      duration: parseFloat(p.querySelector('.opt-duration').value) || 1,
+      parttime: parttime,
+      parttimeIncome: parttime ? (parseFloat(p.querySelector('.opt-parttime-income').value) || 0) : 0
+    });
+  });
+  return options;
+}
+
+function calculate() {
+  const currentSalary = parseFloat(document.getElementById('currentSalary').value) || 0;
+  const field = document.getElementById('fieldOfStudy').value;
+  const industry = document.getElementById('targetIndustry').value;
+  const discountRate = parseFloat(document.getElementById('discountRate').value) / 100;
+  const horizon = parseInt(document.getElementById('horizon').value);
+  const options = getOptions();
+
+  const results = options.map(opt => {
+    const cd = COUNTRY_DATA[opt.country];
+    const medianSalary = FIELD_SALARY[field][opt.country];
+    const salaryP25 = medianSalary * 0.72;
+    const salaryP75 = medianSalary * 1.35;
+    const bachelorSalary = medianSalary * BACHELOR_RATIO[field];
+
+    // Costs
+    const netTuition = opt.tuition - opt.scholarship;
+    const livingCost = cd.colAnnual * opt.duration;
+    const opportunityCost = currentSalary * opt.duration;
+    const parttimeTotal = opt.parttimeIncome * opt.duration;
+    const totalCost = netTuition + livingCost + opportunityCost - parttimeTotal;
+
+    // Post-tax salary
+    const netSalaryP50 = medianSalary * (1 - cd.taxRate.mid);
+    const netSalaryP25 = salaryP25 * (1 - cd.taxRate.low);
+    const netSalaryP75 = salaryP75 * (1 - cd.taxRate.high);
+    const netBachelor = bachelorSalary * (1 - cd.taxRate.low);
+
+    // NPV calculation with Mincer-style trajectory
+    function calcNPV(baseSalary, years) {
+      let npv = -totalCost;
+      const yearlyNPV = [-totalCost];
+      for (let t = 1; t <= years; t++) {
+        // Mincer quadratic: salary grows ~4% early, decelerates
+        const growth = Math.max(0.005, 0.045 - 0.001 * t);
+        const salaryT = baseSalary * Math.pow(1 + growth, t);
+        const counterT = bachelorSalary * Math.pow(1 + 0.025, t); // bachelor grows slower
+        const premium = salaryT - counterT;
+        const discounted = premium / Math.pow(1 + discountRate, t);
+        npv += discounted;
+        yearlyNPV.push(npv);
+      }
+      return { npv, yearlyNPV };
+    }
+
+    const npvP50 = calcNPV(medianSalary, horizon);
+    const npvP25 = calcNPV(salaryP25, horizon);
+    const npvP75 = calcNPV(salaryP75, horizon);
+
+    // Breakeven year
+    let breakevenP50 = null;
+    for (let i = 0; i < npvP50.yearlyNPV.length; i++) {
+      if (npvP50.yearlyNPV[i] >= 0) { breakevenP50 = i; break; }
+    }
+
+    let breakevenP25 = null;
+    for (let i = 0; i < npvP25.yearlyNPV.length; i++) {
+      if (npvP25.yearlyNPV[i] >= 0) { breakevenP25 = i; break; }
+    }
+
+    // Expected NPV (completion-weighted)
+    const expectedNPV = COMPLETION_RATE * npvP50.npv + (1 - COMPLETION_RATE) * (-totalCost * 0.5);
+
+    // IRR approximation (simplified)
+    const annualPremium = medianSalary - bachelorSalary;
+    const irr = totalCost > 0 ? ((annualPremium / totalCost) * 100) : 0;
+
+    // 5 Dimension Scores (0-100)
+    const financialScore = Math.min(100, Math.max(0, 50 + npvP50.npv / 5000));
+    const employabilityScore = Math.min(100, cd.placementRate * 100 * 0.6 + (1 - (cd.timeToEmployment.max / 12)) * 40);
+    const migrationScore = cd.visaCertainty * 100;
+    const qolScore = cd.qualityOfLife * 100 * (1 - cd.taxRate.mid * 0.3);
+    const networkScore = Math.min(100, cd.industryStrength[industry] * 90 + 10);
+    const compositeScore = (financialScore * 0.35 + employabilityScore * 0.25 + migrationScore * 0.2 + qolScore * 0.1 + networkScore * 0.1);
+
+    return {
+      ...opt,
+      cd,
+      medianSalary, salaryP25, salaryP75, bachelorSalary,
+      netTuition, livingCost, opportunityCost, parttimeTotal, totalCost,
+      netSalaryP50, netSalaryP25, netSalaryP75, netBachelor,
+      npvP50: npvP50.npv, npvP25: npvP25.npv, npvP75: npvP75.npv,
+      yearlyNPV: npvP50.yearlyNPV,
+      breakevenP50, breakevenP25,
+      expectedNPV, irr,
+      scores: { financial: financialScore, employability: employabilityScore, migration: migrationScore, qol: qolScore, network: networkScore, composite: compositeScore }
+    };
+  });
+
+  renderResults(results, horizon);
+}
+
+// ========== RENDERING ==========
+const COLORS = ['#6c5ce7', '#00cec9', '#ff9f43'];
+
+function fmt(n) {
+  if (n === null || n === undefined) return 'N/A';
+  return '$' + Math.round(n).toLocaleString('en-US');
+}
+
+function renderResults(results, horizon) {
+  document.getElementById('results').classList.add('visible');
+
+  // Scroll to results
+  setTimeout(() => document.getElementById('results').scrollIntoView({ behavior: 'smooth' }), 100);
+
+  // Alerts
+  const alertsHtml = [];
+  results.forEach(r => {
+    if (r.npvP75 < 0) {
+      alertsHtml.push(`<div class="alert-box alert-danger">⚠️ <strong>${r.university} (${r.cd.flag} ${r.cd.name}):</strong> NPV negativo incluso en escenario optimista (P75). Esta inversion probablemente no se recupera en ${horizon} anos.</div>`);
+    }
+    if (r.breakevenP50 !== null && r.breakevenP50 > 15) {
+      alertsHtml.push(`<div class="alert-box alert-warning">⏳ <strong>${r.university}:</strong> Breakeven estimado en ${r.breakevenP50} anos (escenario base). Considera si el horizonte es viable.</div>`);
+    }
+    if (r.cd.visaCertainty < 0.3) {
+      alertsHtml.push(`<div class="alert-box alert-warning">🎲 <strong>${r.cd.name}:</strong> Certeza de visa muy baja (${r.cd.visaLabel}). El ROI depende de quedarte en el pais — alto riesgo migratorio.</div>`);
+    }
+    if (r.cd.placementRate < 0.60) {
+      alertsHtml.push(`<div class="alert-box alert-warning">📊 <strong>${r.cd.name}:</strong> Tasa de placement < 60%. Datos limitados — ajusta expectativas.</div>`);
+    }
+  });
+  document.getElementById('alertsContainer').innerHTML = alertsHtml.join('');
+
+  // Metrics grid
+  let metricsHtml = '';
+  results.forEach((r, i) => {
+    const npvClass = r.npvP50 >= 0 ? 'positive' : 'negative';
+    const beStr = r.breakevenP50 !== null ? `${r.breakevenP50} anos` : `>${horizon} anos`;
+    metricsHtml += `
+      <div class="metric-card" style="border-top: 3px solid ${COLORS[i]};">
+        <div style="font-size:13px; font-weight:600; color:${COLORS[i]}; margin-bottom:8px;">${r.cd.flag} ${r.university || 'Opcion ' + r.label}</div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+          <div>
+            <div class="metric-label">NPV (P50)</div>
+            <div class="metric-value ${npvClass}" style="font-size:20px;">${fmt(r.npvP50)}</div>
+            <div class="metric-sub">P25: ${fmt(r.npvP25)} | P75: ${fmt(r.npvP75)}</div>
+          </div>
+          <div>
+            <div class="metric-label">Breakeven</div>
+            <div class="metric-value" style="font-size:20px; color: ${r.breakevenP50 !== null && r.breakevenP50 <= 10 ? 'var(--green)' : r.breakevenP50 !== null ? 'var(--yellow)' : 'var(--red)'};">${beStr}</div>
+            <div class="metric-sub">P25: ${r.breakevenP25 !== null ? r.breakevenP25 + ' anos' : '>' + horizon}</div>
+          </div>
+          <div>
+            <div class="metric-label">Score TUFY</div>
+            <div class="metric-value" style="font-size:20px; color: ${r.scores.composite >= 65 ? 'var(--green)' : r.scores.composite >= 45 ? 'var(--yellow)' : 'var(--red)'};">${Math.round(r.scores.composite)}</div>
+            <div class="metric-sub">/100</div>
+          </div>
+        </div>
+      </div>`;
+  });
+  document.getElementById('metricsGrid').innerHTML = metricsHtml;
+
+  // Cost breakdown
+  const maxCost = Math.max(...results.map(r => r.totalCost));
+  let costHtml = '<div style="display:grid; gap:16px;">';
+  results.forEach((r, i) => {
+    const segments = [
+      { label: 'Matricula neta', value: r.netTuition, color: COLORS[i] },
+      { label: 'Costo de vida', value: r.livingCost, color: COLORS[i] + '99' },
+      { label: 'Costo oportunidad', value: r.opportunityCost, color: COLORS[i] + '55' }
+    ];
+    if (r.parttimeTotal > 0) segments.push({ label: 'Part-time (reduce)', value: -r.parttimeTotal, color: 'var(--green)' });
+
+    costHtml += `<div>
+      <div style="font-size:13px; font-weight:600; color:${COLORS[i]}; margin-bottom:6px;">${r.cd.flag} ${r.university} — Total: ${fmt(r.totalCost)}</div>`;
+    segments.forEach(s => {
+      const pct = Math.abs(s.value) / maxCost * 100;
+      costHtml += `<div class="bar-row">
+        <div class="bar-label">${s.label}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.max(2,pct)}%; background:${s.color};">${fmt(Math.abs(s.value))}</div></div>
+      </div>`;
+    });
+    costHtml += '</div>';
+  });
+  costHtml += '</div>';
+  document.getElementById('costBreakdown').innerHTML = costHtml;
+
+  // Salary projection
+  let salHtml = '<div style="overflow-x:auto;"><table class="comparison-table"><tr><th>Metrica</th>';
+  results.forEach((r, i) => salHtml += `<th style="color:${COLORS[i]};">${r.cd.flag} ${r.university}</th>`);
+  salHtml += '</tr>';
+  const salRows = [
+    { label: 'Salario bruto P50', key: 'medianSalary' },
+    { label: 'Salario bruto P25', key: 'salaryP25' },
+    { label: 'Salario bruto P75', key: 'salaryP75' },
+    { label: 'Neto post-tax P50', key: 'netSalaryP50' },
+    { label: 'Neto post-tax P25', key: 'netSalaryP25' },
+    { label: 'Neto post-tax P75', key: 'netSalaryP75' },
+    { label: 'Contrafactual (bachelor)', key: 'bachelorSalary' }
+  ];
+  salRows.forEach(row => {
+    const vals = results.map(r => r[row.key]);
+    const best = Math.max(...vals);
+    salHtml += `<tr><td>${row.label}</td>`;
+    results.forEach(r => {
+      const cls = r[row.key] === best ? 'winner' : '';
+      salHtml += `<td class="${cls}">${fmt(r[row.key])}</td>`;
+    });
+    salHtml += '</tr>';
+  });
+  salHtml += '</table></div>';
+  document.getElementById('salaryProjection').innerHTML = salHtml;
+
+  // NPV Timeline
+  const maxYears = Math.min(results[0].yearlyNPV.length, 21);
+  let tlHtml = '';
+  results.forEach((r, i) => {
+    tlHtml += `<div style="margin-bottom:16px;">
+      <div style="font-size:13px; font-weight:600; color:${COLORS[i]}; margin-bottom:6px;">${r.cd.flag} ${r.university}</div>
+      <div class="timeline-row">`;
+    const maxAbs = Math.max(...r.yearlyNPV.slice(0, maxYears).map(v => Math.abs(v)));
+    for (let y = 0; y < maxYears; y++) {
+      const val = r.yearlyNPV[y];
+      const intensity = Math.min(1, Math.abs(val) / (maxAbs || 1));
+      const bg = val >= 0
+        ? `rgba(0,206,201,${0.15 + intensity * 0.6})`
+        : `rgba(255,107,107,${0.15 + intensity * 0.6})`;
+      const textColor = val >= 0 ? 'var(--green)' : 'var(--red)';
+      tlHtml += `<div class="timeline-cell" style="background:${bg}; color:${textColor};" title="Ano ${y}: ${fmt(val)}">
+        ${y % 3 === 0 ? y : ''}
+      </div>`;
+    }
+    tlHtml += `</div>
+      <div style="font-size:11px; color:var(--text2);">Ano 0 (inicio) → Ano ${maxYears-1}. NPV final: ${fmt(r.yearlyNPV[maxYears-1])}</div>
+    </div>`;
+  });
+  document.getElementById('npvTimeline').innerHTML = tlHtml;
+
+  // Dimension scores
+  const dims = ['financial', 'employability', 'migration', 'qol', 'network'];
+  const dimLabels = { financial: 'Retorno Financiero', employability: 'Empleabilidad', migration: 'Viabilidad Migratoria', qol: 'Calidad de Vida', network: 'Valor de Red' };
+  let dimHtml = '';
+  dims.forEach(dim => {
+    dimHtml += `<div style="margin-bottom: 12px;">
+      <div style="font-size:12px; color:var(--text2); margin-bottom:4px;">${dimLabels[dim]}</div>`;
+    results.forEach((r, i) => {
+      const score = r.scores[dim];
+      const maxW = Math.max(...results.map(x => x.scores[dim]));
+      dimHtml += `<div class="bar-row" style="margin-bottom:4px;">
+        <div class="bar-label" style="width:80px; color:${COLORS[i]}; font-weight:600;">${r.label}</div>
+        <div class="bar-track" style="height:20px;">
+          <div class="bar-fill" style="width:${score}%; background:${COLORS[i]}; font-size:10px;">${Math.round(score)}</div>
+        </div>
+      </div>`;
+    });
+    dimHtml += '</div>';
+  });
+  document.getElementById('dimensionScores').innerHTML = dimHtml;
+
+  // Comparison table
+  let tableHtml = '<tr><th>Factor</th>';
+  results.forEach((r, i) => tableHtml += `<th style="color:${COLORS[i]};">${r.cd.flag} ${r.university}</th>`);
+  tableHtml += '</tr>';
+  const factors = [
+    { label: 'Costo total', fn: r => fmt(r.totalCost), best: 'min', key: 'totalCost' },
+    { label: 'Matricula neta', fn: r => fmt(r.netTuition), best: 'min', key: 'netTuition' },
+    { label: 'Costo de vida/ano', fn: r => fmt(r.cd.colAnnual), best: 'min', key: r => r.cd.colAnnual },
+    { label: 'Duracion', fn: r => r.duration + ' ano(s)', best: 'min', key: 'duration' },
+    { label: 'Salario P50 (bruto)', fn: r => fmt(r.medianSalary), best: 'max', key: 'medianSalary' },
+    { label: 'Salario P50 (neto)', fn: r => fmt(r.netSalaryP50), best: 'max', key: 'netSalaryP50' },
+    { label: 'Tasa impositiva', fn: r => Math.round(r.cd.taxRate.mid * 100) + '%', best: 'min', key: r => r.cd.taxRate.mid },
+    { label: 'Visa', fn: r => `<span class="tag ${r.cd.visaCertainty >= 0.65 ? 'tag-green' : r.cd.visaCertainty >= 0.4 ? 'tag-yellow' : 'tag-red'}">${Math.round(r.cd.visaCertainty*100)}%</span> ${r.cd.visaLabel}` },
+    { label: 'Tiempo a empleo', fn: r => `${r.cd.timeToEmployment.min}-${r.cd.timeToEmployment.max} meses`, best: 'min', key: r => r.cd.timeToEmployment.max },
+    { label: 'Placement rate', fn: r => Math.round(r.cd.placementRate * 100) + '%', best: 'max', key: r => r.cd.placementRate },
+    { label: 'NPV a ' + results[0].yearlyNPV.length-1 + ' anos (P50)', fn: r => `<span class="${r.npvP50 >= 0 ? 'positive' : 'negative'}">${fmt(r.npvP50)}</span>`, best: 'max', key: 'npvP50' },
+    { label: 'Breakeven (P50)', fn: r => r.breakevenP50 !== null ? r.breakevenP50 + ' anos' : '>horizonte', best: 'min', key: r => r.breakevenP50 || 99 },
+    { label: 'Score TUFY', fn: r => `<strong>${Math.round(r.scores.composite)}/100</strong>`, best: 'max', key: r => r.scores.composite }
+  ];
+
+  factors.forEach(f => {
+    tableHtml += `<tr><td>${f.label}</td>`;
+    let vals;
+    if (f.key) {
+      vals = results.map(r => typeof f.key === 'function' ? f.key(r) : r[f.key]);
+    }
+    results.forEach((r, i) => {
+      let cls = '';
+      if (f.best && vals) {
+        const target = f.best === 'max' ? Math.max(...vals) : Math.min(...vals);
+        if (vals[i] === target) cls = 'winner';
+      }
+      tableHtml += `<td class="${cls}">${f.fn(r)}</td>`;
+    });
+    tableHtml += '</tr>';
+  });
+  document.getElementById('comparisonTable').innerHTML = tableHtml;
+
+  // Contextual recommendations
+  let recoHtml = '';
+  // Find best for each priority
+  const bestFinancial = results.reduce((a, b) => a.npvP50 > b.npvP50 ? a : b);
+  const bestVisa = results.reduce((a, b) => a.cd.visaCertainty > b.cd.visaCertainty ? a : b);
+  const cheapest = results.reduce((a, b) => a.totalCost < b.totalCost ? a : b);
+  const bestQoL = results.reduce((a, b) => a.scores.qol > b.scores.qol ? a : b);
+  const bestComposite = results.reduce((a, b) => a.scores.composite > b.scores.composite ? a : b);
+
+  recoHtml += `<div class="context-reco"><strong>Si tu prioridad es maximizar retorno financiero:</strong> ${bestFinancial.cd.flag} ${bestFinancial.university} (NPV: ${fmt(bestFinancial.npvP50)}). Pero recuerda que el escenario pesimista (P25) es ${fmt(bestFinancial.npvP25)}.</div>`;
+  recoHtml += `<div class="context-reco"><strong>Si buscas certeza de quedarte en el pais:</strong> ${bestVisa.cd.flag} ${bestVisa.university} (${bestVisa.cd.visaLabel}). La certeza migratoria reduce el riesgo total de la inversion.</div>`;
+  if (cheapest !== bestFinancial) {
+    recoHtml += `<div class="context-reco"><strong>Si quieres minimizar la inversion inicial:</strong> ${cheapest.cd.flag} ${cheapest.university} (Costo total: ${fmt(cheapest.totalCost)}). Menor riesgo si no funciona.</div>`;
+  }
+  if (bestQoL !== bestFinancial && bestQoL !== cheapest) {
+    recoHtml += `<div class="context-reco"><strong>Si la calidad de vida importa tanto como el dinero:</strong> ${bestQoL.cd.flag} ${bestQoL.university}. Menor salario bruto pero mayor poder adquisitivo y bienestar.</div>`;
+  }
+  recoHtml += `<div class="context-reco"><strong>Balance general (Score TUFY mas alto):</strong> ${bestComposite.cd.flag} ${bestComposite.university} con ${Math.round(bestComposite.scores.composite)}/100. Pondera las 5 dimensiones: financiera (35%), empleabilidad (25%), migracion (20%), calidad de vida (10%), red (10%).</div>`;
+
+  document.getElementById('recommendations').innerHTML = recoHtml;
+}
+</script>
+
+</body>
+</html>
